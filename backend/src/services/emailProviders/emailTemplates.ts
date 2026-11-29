@@ -1,6 +1,17 @@
 import env from '../../config/env';
 import { EmailParams } from './EmailProviderInterface';
-import { escapeHtml, firstName, getInitials, logoUrl } from './emailHelpers';
+import {
+  avatarPhotoUrl,
+  escapeHtml,
+  firstName,
+  getInitials,
+  logoUrl,
+} from './emailHelpers';
+import {
+  generateBirthdayDigestSubject,
+  generateBirthdayDigestTemplate,
+  generateBirthdayDigestText,
+} from './birthdayDigestEmail';
 import {
   generateNewUserNotificationTemplate,
   generateNewUserNotificationText,
@@ -12,8 +23,8 @@ import {
   generateWelcomeText,
 } from './brandEmails';
 
-// getInitials vive en emailHelpers; se reexporta para no cambiar a los importadores.
-export { getInitials };
+// getInitials y avatarPhotoUrl viven en emailHelpers; se reexportan para no cambiar a los importadores.
+export { getInitials, avatarPhotoUrl };
 
 /**
  * Plantillas de correo (asunto, HTML y texto plano) independientes del
@@ -33,6 +44,8 @@ export const buildSubject = (params: EmailParams): string => {
       return params.birthdayPoints
         ? `¡Feliz cumpleaños, ${firstName(params.toName)}! Tienes ${params.birthdayPoints} puntos de regalo`
         : `¡Feliz cumpleaños, ${firstName(params.toName)}!`;
+    case 'birthday_digest':
+      return generateBirthdayDigestSubject(params);
     case 'welcome':
       return `¡Bienvenido a JA Manager! - Cuenta creada exitosamente`;
     case 'new_user_notification':
@@ -73,20 +86,6 @@ const generateBirthdayText = (params: EmailParams): string => {
   }
   lines.push('', 'Jóvenes Modelia Bogotá · Ministerio Juvenil Modelia');
   return lines.join('\n');
-};
-
-/**
- * URL de la foto lista para correo. Si está en Cloudinary pide un recorte
- * cuadrado centrado en la cara y en JPG (algunos clientes no leen WebP);
- * cualquier otra URL se usa tal cual.
- */
-export const avatarPhotoUrl = (url?: string | null): string | null => {
-  if (!url || !/^https?:\/\//i.test(url)) return null;
-  const marker = '/image/upload/';
-  if (/^https?:\/\/res\.cloudinary\.com\//i.test(url) && url.includes(marker)) {
-    return url.replace(marker, `${marker}c_fill,g_face,w_240,h_240,f_jpg,q_auto/`);
-  }
-  return url;
 };
 
 /**
@@ -233,6 +232,8 @@ const generateTextContent = (params: EmailParams): string => {
       return `Solicitud Rechazada\n\nHola ${params.toName},\n\nTu solicitud de registro ha sido rechazada.\n\n${params.rejectionReason ? `Razón: ${params.rejectionReason}\n` : ''}\nSi tienes alguna pregunta, contacta con el administrador.`;
     case 'birthday':
       return generateBirthdayText(params);
+    case 'birthday_digest':
+      return generateBirthdayDigestText(params);
     case 'welcome':
       return generateWelcomeText(params);
     case 'new_user_notification':
@@ -720,6 +721,8 @@ export const buildHtml = (params: EmailParams): string => {
       return generateRejectionTemplate(params);
     case 'birthday':
       return generateBirthdayTemplate(params);
+    case 'birthday_digest':
+      return generateBirthdayDigestTemplate(params);
     case 'welcome':
       return generateWelcomeTemplate(params);
     case 'new_user_notification':

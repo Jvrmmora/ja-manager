@@ -53,3 +53,17 @@ export const formatEmailDateTime = (value: Date | string): string => {
     hour12: true,
   }).format(date);
 };
+
+/**
+ * URL de la foto lista para correo. Si está en Cloudinary pide un recorte
+ * cuadrado centrado en la cara y en JPG (algunos clientes no leen WebP);
+ * cualquier otra URL se usa tal cual.
+ */
+export const avatarPhotoUrl = (url?: string | null): string | null => {
+  if (!url || !/^https?:\/\//i.test(url)) return null;
+  const marker = '/image/upload/';
+  if (/^https?:\/\/res\.cloudinary\.com\//i.test(url) && url.includes(marker)) {
+    return url.replace(marker, `${marker}c_fill,g_face,w_240,h_240,f_jpg,q_auto/`);
+  }
+  return url;
+};
