@@ -1,9 +1,15 @@
 jest.mock('../models/Streak');
 jest.mock('../models/QRCode');
+jest.mock('../models/Season');
 
 import Streak from '../models/Streak';
 import QRCode from '../models/QRCode';
-import { updateStreakOnAttendance, getSaturdayStart } from './streakService';
+import Season from '../models/Season';
+import {
+  updateStreakOnAttendance,
+  getSaturdayStart,
+  getStreakReferenceSaturday,
+} from './streakService';
 
 const mockedQRCode = QRCode as jest.Mocked<typeof QRCode>;
 
@@ -135,5 +141,38 @@ describe('streakService.updateStreakOnAttendance', () => {
     expect(result?.streak.currentStreakWeeks).toBe(4);
     expect(result?.awardVioletFlame).toBe(true);
     expect(doc.violetFlameAwarded).toBe(true);
+  });
+});
+
+describe('streakService.getStreakReferenceSaturday', () => {
+  const season = (status: string) =>
+    ({ _id: SEASON_ID, status, endDate: SAT_4, updatedAt: SAT_2 }) as any;
+  const mockClosed = (results?: { finalizedAt: Date }) => {
+    (Season.findById as jest.Mock).mockReturnValue({
+      select: () => ({ lean: async () => ({ results }) }),
+    });
+  };
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it('usa el sábado de esta semana si la temporada sigue abierta', async () => {
+    await expect(getStreakReferenceSaturday(season('ACTIVE'))).resolves.toEqual(
+      getSaturdayStart(new Date())
+    );
+    expect(Season.findById).not.toHaveBeenCalled();
+  });
+
+  it('se congela en la fecha de cierre de la temporada finalizada', async () => {
+    mockClosed({ finalizedAt: SAT_1 });
+    await expect(
+      getStreakReferenceSaturday(season('COMPLETED'))
+    ).resolves.toEqual(getSaturdayStart(SAT_1));
+  });
+
+  it('sin resultados guardados usa el último cambio de la temporada', async () => {
+    mockClosed();
+    await expect(
+      getStreakReferenceSaturday(season('COMPLETED'))
+    ).resolves.toEqual(getSaturdayStart(SAT_2));
   });
 });

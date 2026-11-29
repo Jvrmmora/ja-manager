@@ -590,8 +590,6 @@ const YoungDashboard: React.FC<YoungDashboardProps> = ({ onProfileUpdate }) => {
         {/* Modal de Ranking */}
         {showRankingModal && (
           <RankingModal
-            leaderboard={leaderboard}
-            seasonName={activeSeason?.name}
             onClose={() => setShowRankingModal(false)}
           />
         )}

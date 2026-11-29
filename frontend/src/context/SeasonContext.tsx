@@ -25,6 +25,7 @@ export const SeasonProvider: React.FC<SeasonProviderProps> = ({ children }) => {
   // Calcular progreso de la temporada
   const progressPercent = React.useMemo(() => {
     if (!activeSeason) return 0;
+    if (activeSeason.status === 'COMPLETED') return 100;
 
     const start = new Date(activeSeason.startDate).getTime();
     const end = new Date(activeSeason.endDate).getTime();

@@ -382,7 +382,8 @@ export default function LandingPage({
     (content.heroImage
       ? {
           _id: 'content-hero-image',
-          title: content.heroTitle,
+          // Sin título propio: la portada no muestra etiqueta sobre la foto
+          title: '',
           mediaUrl: content.heroImage,
           mediaType: 'image' as const,
           category: 'hero' as const,

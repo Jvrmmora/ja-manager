@@ -62,6 +62,23 @@ export default {
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       keyframes: {
+        // Marco de la foto de portada
+        'hero-tilt': {
+          '0%, 100%': { transform: 'translateY(0) rotate(-.4deg)' },
+          '50%': { transform: 'translateY(-6px) rotate(.4deg)' },
+        },
+        'hero-flow': {
+          '0%': { backgroundPosition: '0% 50%' },
+          '100%': { backgroundPosition: '300% 50%' },
+        },
+        'hero-glow': {
+          '0%, 100%': { opacity: '.4' },
+          '50%': { opacity: '.75' },
+        },
+        'hero-shine': {
+          '0%, 72%': { transform: 'translateX(-160%) skewX(-18deg)' },
+          '100%': { transform: 'translateX(660%) skewX(-18deg)' },
+        },
         ember: {
           '0%, 100%': { transform: 'translate(0,0) scale(1)', opacity: '0.75' },
           '50%': { transform: 'translate(40px,-30px) scale(1.12)', opacity: '1' },
@@ -124,6 +141,10 @@ export default {
         },
       },
       animation: {
+        'hero-tilt': 'hero-tilt 8s ease-in-out infinite',
+        'hero-flow': 'hero-flow 9s linear infinite',
+        'hero-glow': 'hero-glow 5s ease-in-out infinite',
+        'hero-shine': 'hero-shine 7s ease-in-out infinite',
         ember: 'ember 12s ease-in-out infinite',
         'ember-slow': 'ember 18s ease-in-out infinite reverse',
         float: 'float 6s ease-in-out infinite',

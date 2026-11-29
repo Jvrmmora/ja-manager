@@ -1,18 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { pointsService } from '../services/pointsService';
-import { seasonService } from '../services/seasonService';
-import type { ILeaderboardEntry, ISeason } from '../types';
+import type { ILeaderboardEntry } from '../types';
 import { authService } from '../services/auth';
 import { hasDeepChanged } from '../hooks/useDeepCompareEffect';
 import AvatarPhoto from './ui/AvatarPhoto';
 import ImageModal from './ImageModal';
 import ParticipantHistoryModal from './ParticipantHistoryModal';
 
-const LeaderboardSection: React.FC = () => {
+interface LeaderboardSectionProps {
+  /** Temporada a mostrar. Montar con key={seasonId} al cambiarla. */
+  seasonId: string;
+  /** Temporada cerrada: resultado final, sin actualizaciones en vivo */
+  finished: boolean;
+}
+
+const LeaderboardSection: React.FC<LeaderboardSectionProps> = ({
+  seasonId,
+  finished,
+}) => {
   const [leaderboard, setLeaderboard] = useState<ILeaderboardEntry[]>([]);
-  const [seasons, setSeasons] = useState<ISeason[]>([]);
-  const [selectedSeason, setSelectedSeason] = useState<string>('');
   const [selectedGroup, setSelectedGroup] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -31,56 +38,36 @@ const LeaderboardSection: React.FC = () => {
   const isYoung = currentUser?.role_name === 'joven adventista';
 
   useEffect(() => {
-    loadSeasons();
-  }, []);
-
-  useEffect(() => {
-    if (selectedSeason !== '' || seasons.length >= 0) {
-      loadLeaderboard();
-    }
-  }, [selectedSeason, selectedGroup, seasons.length]);
+    loadLeaderboard();
+  }, [selectedGroup]);
 
   // Listen for global points updates to refresh immediately
   useEffect(() => {
+    if (finished) return;
     const onPointsUpdated = () => {
       loadLeaderboard(false);
     };
     window.addEventListener('points:updated', onPointsUpdated);
     return () => window.removeEventListener('points:updated', onPointsUpdated);
-  }, [selectedSeason, selectedGroup]);
+  }, [selectedGroup]);
 
   // Polling cada 15 segundos
   useEffect(() => {
-    if (!selectedSeason && seasons.length === 0) return;
+    if (finished) return;
 
     const interval = setInterval(() => {
       loadLeaderboard(false);
     }, 15000);
 
     return () => clearInterval(interval);
-  }, [selectedSeason, selectedGroup, seasons.length]);
-
-  const loadSeasons = async () => {
-    try {
-      const seasonsData = await seasonService.getAll();
-      setSeasons(seasonsData);
-
-      const activeSeason = seasonsData.find(s => s.isActive);
-      if (activeSeason && activeSeason.id) {
-        setSelectedSeason(activeSeason.id);
-      }
-    } catch (error) {
-      console.error('Error loading seasons:', error);
-    }
-  };
+  }, [selectedGroup]);
 
   const loadLeaderboard = async (showLoading = true) => {
     try {
       if (showLoading) setLoading(true);
       setError(null);
 
-      const options: any = {};
-      if (selectedSeason) options.seasonId = selectedSeason;
+      const options: { seasonId: string; group?: number } = { seasonId };
       if (selectedGroup) options.group = selectedGroup;
 
       const data = await pointsService.getLeaderboard(options);
@@ -286,20 +273,6 @@ const LeaderboardSection: React.FC = () => {
     <div className="space-y-6">
       {isAdmin && (
         <div className="flex flex-wrap justify-end gap-2.5">
-          {seasons.length > 0 && (
-            <select
-              value={selectedSeason}
-              onChange={e => setSelectedSeason(e.target.value)}
-              className={selectCls}
-              aria-label="Temporada"
-            >
-              {seasons.map(season => (
-                <option key={season.id} value={season.id}>
-                  {season.name} {season.isActive && '(Activa)'}
-                </option>
-              ))}
-            </select>
-          )}
           <select
             value={selectedGroup || ''}
             onChange={e =>
@@ -328,7 +301,9 @@ const LeaderboardSection: React.FC = () => {
         </div>
       ) : leaderboard.length === 0 ? (
         <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-12 text-center text-white/55">
-          No hay participantes en el ranking aún
+          {finished
+            ? 'Esta temporada no registró participantes'
+            : 'No hay participantes en el ranking aún'}
         </div>
       ) : (
         <>
@@ -357,7 +332,9 @@ const LeaderboardSection: React.FC = () => {
                     <tr className="text-left">
                       <th className={th}>Pos</th>
                       <th className={th}>Joven</th>
-                      <th className={`${th} hidden text-center md:table-cell`}>Cambio</th>
+                      {!finished && (
+                        <th className={`${th} hidden text-center md:table-cell`}>Cambio</th>
+                      )}
                       <th className={`${th} hidden text-center sm:table-cell`}>Racha</th>
                       <th className={`${th} text-right`}>Puntos</th>
                     </tr>
@@ -409,9 +386,11 @@ const LeaderboardSection: React.FC = () => {
                             </div>
                           </div>
                         </td>
-                        <td className="hidden px-2 py-3 text-center md:table-cell sm:px-4">
-                          <PositionChange entry={entry} />
-                        </td>
+                        {!finished && (
+                          <td className="hidden px-2 py-3 text-center md:table-cell sm:px-4">
+                            <PositionChange entry={entry} />
+                          </td>
+                        )}
                         <td className="hidden px-2 py-3 text-center text-xs font-semibold text-brand-amber sm:table-cell sm:px-4">
                           {entry.streak && entry.streak > 0 ? (
                             `${entry.streak} sem`
@@ -439,7 +418,7 @@ const LeaderboardSection: React.FC = () => {
           youngId={historyEntry.youngId}
           youngName={historyEntry.youngName}
           profileImage={historyEntry.profileImage}
-          seasonId={selectedSeason || undefined}
+          seasonId={seasonId}
           isCurrentUser={historyEntry.youngId === currentUserId}
           onClose={() => setHistoryEntry(null)}
         />
