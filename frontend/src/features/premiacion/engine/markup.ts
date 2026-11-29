@@ -6,6 +6,7 @@ export const buildMarkup = (assets: {
   winner: string;
   logo: string;
   film: string;
+  openingTitle: string;
 }) => `
 <section class="screening" aria-label="Premiación de la temporada">
   <div class="cinema-stage" data-phase="entrada">
@@ -62,7 +63,7 @@ export const buildMarkup = (assets: {
         <div class="opening-seal">
           <img class="opening-logo" src="${assets.logo}" alt="Jóvenes Modelia" draggable="false">
         </div>
-        <p class="opening-title">Noche de premiación</p>
+        <p class="opening-title">${assets.openingTitle}</p>
       </div>
     </div>
   </div>

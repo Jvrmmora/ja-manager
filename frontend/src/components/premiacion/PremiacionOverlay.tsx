@@ -5,15 +5,32 @@ import { seasonService } from '../../services/seasonService';
 import type { ISeasonResultsData } from '../../types';
 import { createCeremony } from '../../features/premiacion/engine/ceremony';
 import type { PremiacionLaunch } from '../../features/premiacion/launch';
+import {
+  getDayPart,
+  OPENING_TITLES,
+} from '../../features/premiacion/dayPart';
 import '../../features/premiacion/premiacion.css';
 import stage from '../../features/premiacion/assets/escenario.jpg';
 import podium from '../../features/premiacion/assets/podio.jpg';
 import winner from '../../features/premiacion/assets/ganador.jpg';
-import film from '../../features/premiacion/assets/intro.mp4';
+import filmManana from '../../features/premiacion/assets/intro-manana.mp4';
+import filmTarde from '../../features/premiacion/assets/intro-tarde.mp4';
+import filmNoche from '../../features/premiacion/assets/intro-noche.mp4';
 import music from '../../features/premiacion/assets/intro-pista.mp3';
 import logo from '../../assets/logos/logo.png';
 
-const ASSETS = { stage, podium, winner, film, music, logo };
+const ASSETS = { stage, podium, winner, music, logo };
+const FILMS = { manana: filmManana, tarde: filmTarde, noche: filmNoche };
+
+// El video y el título dependen de la hora en que se abre la premiación
+const ceremonyAssets = () => {
+  const dayPart = getDayPart();
+  return {
+    ...ASSETS,
+    film: FILMS[dayPart],
+    openingTitle: OPENING_TITLES[dayPart],
+  };
+};
 
 // Recorte centrado en el rostro para fotos de Cloudinary
 const photoUrl = (url?: string) =>
@@ -94,7 +111,7 @@ const PremiacionOverlay: React.FC<PremiacionOverlayProps> = ({
     const ceremony = createCeremony(
       root,
       toCeremonyData(data),
-      ASSETS,
+      ceremonyAssets(),
       () => onCloseRef.current(),
       launch
     );
