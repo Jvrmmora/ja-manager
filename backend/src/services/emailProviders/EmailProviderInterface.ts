@@ -1,3 +1,10 @@
+export interface DigestBirthday {
+  fullName: string;
+  day: number;
+  weekday?: string; // "martes"; vacío si el día no existe este año (29 feb)
+  profileImage?: string | null;
+}
+
 export interface EmailParams {
   toEmail: string;
   toName: string;
@@ -8,6 +15,7 @@ export interface EmailParams {
     | 'approval'
     | 'rejection'
     | 'birthday'
+    | 'birthday_digest'
     | 'welcome'
     | 'new_user_notification'
     | 'password_reset'
@@ -22,6 +30,9 @@ export interface EmailParams {
   birthdayPoints?: number;
   profileImage?: string | null; // foto del joven para el avatar de la tarjeta (si no hay, se usan iniciales)
   birthdayCtaUrl?: string; // enlace del botón "Visitar el sitio" (por defecto /login?placa=...)
+  // Para el resumen mensual de cumpleaños (birthday_digest)
+  digestMonthName?: string; // "diciembre"
+  digestBirthdays?: DigestBirthday[];
   // Para email de bienvenida: enlace al dashboard
   dashboardUrl?: string;
   // Para el código de recuperación de contraseña (password_reset)

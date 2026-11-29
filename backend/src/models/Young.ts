@@ -175,6 +175,13 @@ const youngSchema = new Schema<IYoungDocument>(
       required: false,
       default: null,
     },
+    // Último mes ("YYYY-MM") cuyo resumen de cumpleaños se le envió por correo
+    // (reserva atómica: un solo resumen por mes)
+    birthdayDigestSentMonth: {
+      type: String,
+      required: false,
+      default: null,
+    },
     // Soft delete: fecha de eliminación
     deletedAt: {
       type: Date,

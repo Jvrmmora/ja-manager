@@ -32,6 +32,7 @@ export interface IYoung {
   referredBy?: string; // ID del joven que lo refirió
   birthdayPointsClaimed?: Date | null; // Fecha de última reclamación de puntos de cumpleaños
   birthdayEmailSentAt?: Date | null; // Fecha del último envío de la tarjeta de cumpleaños
+  birthdayDigestSentMonth?: string | null; // "YYYY-MM" del último resumen mensual enviado
   totalPoints?: number; // ✅ Puntos totales (calculado, no persistido)
   deletedAt?: Date | null; // Soft delete: fecha de eliminación
   isSpam?: boolean; // Flag para marcar como spam

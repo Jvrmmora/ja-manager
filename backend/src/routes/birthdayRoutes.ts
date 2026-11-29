@@ -8,6 +8,10 @@ import {
   sendPendingBirthdayCards,
   sendBirthdayCardPreview,
 } from '../services/birthdayEmailService';
+import {
+  sendMonthlyBirthdayDigest,
+  sendBirthdayDigestPreview,
+} from '../services/birthdayDigestService';
 import { emailService } from '../services/emailService';
 import Young from '../models/Young';
 import PointsTransaction from '../models/PointsTransaction';
@@ -133,6 +137,99 @@ router.post(
       res.status(500).json({
         success: false,
         message: 'Error al enviar la tarjeta de prueba',
+        error: error instanceof Error ? error.message : 'Error desconocido',
+      });
+    }
+  }
+);
+
+/**
+ * POST /api/birthday/monthly-digest
+ * Envía el resumen de cumpleaños del mes a los jóvenes de grupo 1 con correo.
+ * Disparado por GitHub Actions el día 1. Procesa una tanda por llamada: el
+ * workflow repite mientras `data.remaining` sea mayor que cero.
+ */
+router.post(
+  '/monthly-digest',
+  requireCronSecret,
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const result = await sendMonthlyBirthdayDigest();
+      res.status(200).json({ success: true, data: result });
+    } catch (error) {
+      logger.error('Error enviando el resumen mensual de cumpleaños', {
+        context: 'BirthdayController',
+        method: 'monthlyBirthdayDigest',
+        error: error instanceof Error ? error.message : String(error),
+      });
+      res.status(500).json({
+        success: false,
+        message: 'Error al enviar el resumen mensual de cumpleaños',
+        error: error instanceof Error ? error.message : 'Error desconocido',
+      });
+    }
+  }
+);
+
+/**
+ * POST /api/birthday/test-digest
+ * Envía el resumen al correo del admin logueado (o `toEmail`). `month` (1-12)
+ * es opcional; por defecto el mes actual. No marca ningún envío.
+ */
+router.post(
+  '/test-digest',
+  authenticate('email:test'),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const sessionYoungId = req.user?.userId;
+      const admin = sessionYoungId ? await Young.findById(sessionYoungId) : null;
+      const toEmail: string | undefined = req.body?.toEmail || admin?.email || undefined;
+      const month: number | undefined =
+        req.body?.month === undefined ? undefined : Number(req.body.month);
+
+      if (!toEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toEmail)) {
+        res.status(400).json({
+          success: false,
+          message: 'Indica un correo válido en "toEmail" o registra un email en tu perfil',
+        });
+        return;
+      }
+
+      if (month !== undefined && !(Number.isInteger(month) && month >= 1 && month <= 12)) {
+        res.status(400).json({ success: false, message: '"month" debe estar entre 1 y 12' });
+        return;
+      }
+
+      if (!emailService.isConfigured()) {
+        res.status(503).json({
+          success: false,
+          message: 'El servicio de email no está configurado (GMAIL_USER / GMAIL_APP_PASSWORD)',
+        });
+        return;
+      }
+
+      const data = await sendBirthdayDigestPreview(
+        toEmail,
+        admin?.fullName || 'Joven de prueba',
+        month === undefined ? undefined : month - 1
+      );
+
+      res.status(200).json({
+        success: true,
+        message: data.birthdays
+          ? `Resumen de prueba enviado a ${toEmail}`
+          : 'Ese mes no tiene cumpleaños: no se envió nada',
+        data: { ...data, toEmail },
+      });
+    } catch (error) {
+      logger.error('Error enviando el resumen de cumpleaños de prueba', {
+        context: 'BirthdayController',
+        method: 'testBirthdayDigest',
+        error: error instanceof Error ? error.message : String(error),
+      });
+      res.status(500).json({
+        success: false,
+        message: 'Error al enviar el resumen de prueba',
         error: error instanceof Error ? error.message : 'Error desconocido',
       });
     }

@@ -1,0 +1,50 @@
+name: Resumen mensual de cumpleaños (grupo 1)
+
+# El día 1 de cada mes a las 7:00am hora Bogotá envía a los jóvenes de grupo 1
+# con correo la lista de cumpleaños del mes. El backend envía por tandas (corta
+# las peticiones a los 30 s), así que se repite mientras queden pendientes.
+# Es idempotente (reserva atómica en birthdayDigestSentMonth): la segunda
+# corrida del mediodía solo reintenta los que fallaron en la mañana.
+
+on:
+  schedule:
+    - cron: '0 12 1 * *' # 12:00 UTC = 07:00 hora Bogotá
+    - cron: '0 18 1 * *' # 18:00 UTC = 13:00 hora Bogotá (reintento)
+  workflow_dispatch:
+
+concurrency:
+  group: birthday-monthly-digest
+
+jobs:
+  monthly-digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      API_URL: https://ja-backend-d7ezd3frhscmd6ck.brazilsouth-01.azurewebsites.net/api
+    steps:
+      - name: Despertar el backend (por si estaba dormido)
+        run: |
+          curl -fsS --max-time 30 --retry 8 --retry-delay 10 --retry-all-errors "$API_URL/health" \
+            || echo "::warning::No se pudo confirmar que el backend despertó; se intenta de todas formas"
+
+      - name: Enviar el resumen de cumpleaños del mes
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          for tanda in $(seq 1 40); do
+            response=$(curl -fsS --max-time 60 --retry 5 --retry-delay 15 \
+              -X POST -H "x-cron-secret: $CRON_SECRET" \
+              "$API_URL/birthday/monthly-digest")
+            echo "$response" | jq -c '.data | {month, birthdays, sent, skipped, remaining, failed: (.failed | length)}'
+            sent=$(echo "$response" | jq '.data.sent')
+            remaining=$(echo "$response" | jq '.data.remaining')
+            failed=$(echo "$response" | jq '.data.failed | length')
+            # Sin pendientes, o una tanda sin ningún envío: no tiene sentido insistir
+            if [ "$remaining" -eq 0 ] || [ "$sent" -eq 0 ]; then
+              break
+            fi
+          done
+          if [ "$failed" -gt 0 ] || [ "$remaining" -gt 0 ]; then
+            echo "::error::Quedaron correos sin enviar (fallidos: $failed, pendientes: $remaining)"
+            exit 1
+          fi
