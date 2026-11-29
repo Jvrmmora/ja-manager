@@ -26,9 +26,15 @@ export const buildRankingShareUrl = (): string => `${SITE_ORIGIN}/ranking`;
 export const buildBirthdayShareUrl = (monthIndex: number, group: number): string =>
   `${SITE_ORIGIN}/cumpleanos?mes=${monthIndex + 1}&grupo=${group}`;
 
-export const rankingShareMessage = (url: string, seasonName?: string): string =>
+export const rankingShareMessage = (
+  url: string,
+  seasonName?: string,
+  finished = false
+): string =>
   `🏆 *Ranking ${seasonName ? `de la ${seasonName}` : 'de la temporada'}*\n` +
-  '¡Arranca una nueva semana! Mira quién va liderando y en qué puesto vas tú 👇\n\n' +
+  (finished
+    ? '¡La temporada terminó! Mira cómo quedó la tabla final 👇\n\n'
+    : '¡Arranca una nueva semana! Mira quién va liderando y en qué puesto vas tú 👇\n\n') +
   url;
 
 export const birthdayShareMessage = (url: string, monthIndex: number): string =>

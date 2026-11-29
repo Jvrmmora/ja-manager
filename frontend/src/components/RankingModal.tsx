@@ -1,24 +1,79 @@
-import React from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import PageLoader from './PageLoader';
 import FullscreenLeaderboard from './FullscreenLeaderboard';
 import SeasonStatsBar from './SeasonStatsBar';
 import LeaderboardSection from './LeaderboardSection';
 import ShareLinkButton from './ShareLinkButton';
 import { buildRankingShareUrl, rankingShareMessage } from '../utils/shareUrls';
-import type { ILeaderboardEntry } from '../types';
+import { SeasonProvider, useSeason } from '../context/SeasonContext';
+import { pointsService } from '../services/pointsService';
+import { seasonService } from '../services/seasonService';
+import {
+  launchImmersive,
+  type PremiacionLaunch,
+} from '../features/premiacion/launch';
+import { getViewableSeasons, pickDefaultSeason } from '../utils/seasons';
+import type { ILeaderboardEntry, ISeason } from '../types';
+
+const PremiacionOverlay = lazy(() => import('./premiacion/PremiacionOverlay'));
 
 interface RankingModalProps {
-  leaderboard: ILeaderboardEntry[];
-  seasonName?: string | undefined;
   onClose: () => void;
 }
 
-// Modal de ranking de la temporada: el mismo para el joven y para el admin.
-const RankingModal: React.FC<RankingModalProps> = ({
-  leaderboard,
-  seasonName,
-  onClose,
-}) => (
+// Modal de ranking: el mismo para el joven y para el admin. Abre la temporada
+// activa (o la última cerrada) y permite consultar las anteriores.
+const RankingContent: React.FC<RankingModalProps> = ({ onClose }) => {
+  const { setActiveSeason } = useSeason();
+  const [seasons, setSeasons] = useState<ISeason[]>([]);
+  const [season, setSeason] = useState<ISeason | null>(null);
+  const [loadingSeasons, setLoadingSeasons] = useState(true);
+  const [seasonsError, setSeasonsError] = useState(false);
+  // Ranking sin filtros: contador de participantes y modo proyector
+  const [leaderboard, setLeaderboard] = useState<ILeaderboardEntry[]>([]);
+  const [premiere, setPremiere] = useState<PremiacionLaunch | null>(null);
+
+  const finished = season?.status === 'COMPLETED';
+  const isDefault = !!season && season.id === pickDefaultSeason(seasons)?.id;
+  const shareUrl = buildRankingShareUrl();
+
+  useEffect(() => {
+    seasonService
+      .getAll()
+      .then(all => {
+        setSeasons(getViewableSeasons(all));
+        setSeason(pickDefaultSeason(all));
+      })
+      .catch(error => {
+        console.error('Error cargando temporadas:', error);
+        setSeasonsError(true);
+      })
+      .finally(() => setLoadingSeasons(false));
+  }, []);
+
+  useEffect(() => {
+    setActiveSeason(season);
+    if (!season) return;
+    let cancelled = false;
+    const load = () =>
+      pointsService
+        .getLeaderboard({ seasonId: season.id })
+        .then(data => {
+          if (!cancelled) setLeaderboard(data);
+        })
+        .catch(error => console.error('Error cargando el ranking:', error));
+    setLeaderboard([]);
+    load();
+    window.addEventListener('points:updated', load);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('points:updated', load);
+    };
+  }, [season, setActiveSeason]);
+
+  return (
+  <>
   <div
     className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0C0609]/80 backdrop-blur-sm sm:p-4"
     onClick={onClose}
@@ -46,17 +101,23 @@ const RankingModal: React.FC<RankingModalProps> = ({
             <h2 className="m-0 font-display text-2xl sm:text-[28px] font-semibold uppercase leading-none">
               Ranking de la Temporada
             </h2>
-            {seasonName && (
-              <span className="mt-1 text-[13px] text-white/55">{seasonName}</span>
+            {season && (
+              <span className="mt-1 text-[13px] text-white/55">
+                {season.name}
+                {finished && ' · Finalizada'}
+              </span>
             )}
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <ShareLinkButton
-            url={buildRankingShareUrl()}
-            message={rankingShareMessage(buildRankingShareUrl(), seasonName)}
-            title="Ranking de la temporada — Jóvenes Modelia"
-          />
+          {/* El enlace público siempre abre la temporada por defecto */}
+          {isDefault && (
+            <ShareLinkButton
+              url={shareUrl}
+              message={rankingShareMessage(shareUrl, season.name, finished)}
+              title="Ranking de la temporada — Jóvenes Modelia"
+            />
+          )}
           <FullscreenLeaderboard leaderboard={leaderboard} />
           <button
             aria-label="Cerrar ranking"
@@ -71,11 +132,71 @@ const RankingModal: React.FC<RankingModalProps> = ({
       </div>
 
       <div className="relative p-4 sm:p-8">
-        <SeasonStatsBar activeParticipants={leaderboard.length} />
-        <LeaderboardSection />
+        {loadingSeasons ? (
+          <PageLoader />
+        ) : !season ? (
+          <p className="m-0 py-12 text-center text-white/55">
+            {seasonsError
+              ? 'No se pudieron cargar las temporadas'
+              : 'Todavía no hay temporadas para mostrar'}
+          </p>
+        ) : (
+          <>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <select
+                value={season.id}
+                onChange={e =>
+                  setSeason(seasons.find(s => s.id === e.target.value) ?? season)
+                }
+                className="h-11 max-w-full rounded-xl border border-white/15 bg-ink-900 px-3 text-sm font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-amber"
+                aria-label="Temporada"
+              >
+                {seasons.map(s => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} {s.status === 'ACTIVE' ? '(Activa)' : '(Finalizada)'}
+                  </option>
+                ))}
+              </select>
+              {finished && (
+                <button
+                  type="button"
+                  onClick={() => setPremiere(launchImmersive())}
+                  className="btn-fire h-11 px-6 text-sm"
+                >
+                  Ver premiación
+                </button>
+              )}
+            </div>
+            <SeasonStatsBar activeParticipants={leaderboard.length} />
+            <LeaderboardSection
+              key={season.id}
+              seasonId={season.id}
+              finished={finished}
+            />
+          </>
+        )}
       </div>
     </motion.div>
   </div>
+  {/* Fuera del fondo del modal: sus clics no deben cerrarlo */}
+  {premiere && season && (
+    <Suspense fallback={<PageLoader />}>
+      <PremiacionOverlay
+        seasonId={season.id}
+        launch={premiere}
+        onClose={() => setPremiere(null)}
+      />
+    </Suspense>
+  )}
+  </>
+  );
+};
+
+// Contexto propio: la temporada consultada no cambia la del resto del panel
+const RankingModal: React.FC<RankingModalProps> = props => (
+  <SeasonProvider>
+    <RankingContent {...props} />
+  </SeasonProvider>
 );
 
 export default RankingModal;

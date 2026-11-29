@@ -46,6 +46,7 @@ const LeaderboardShowcase: React.FC<LeaderboardShowcaseProps> = ({
   const abortRef = useRef(false);
   const cleanupFnsRef = useRef<Array<() => void>>([]);
   const autoPlay = !paused && !photo;
+  const closed = activeSeason?.status === 'COMPLETED';
 
   // Rotación automática con duración diferente por vista
   useEffect(() => {
@@ -213,6 +214,8 @@ const LeaderboardShowcase: React.FC<LeaderboardShowcaseProps> = ({
 
   const PositionChangeChip: React.FC<{ entry: ILeaderboardEntry }> = ({ entry }) => {
     const size = 'text-[11px] sm:text-[15px]';
+    // El cambio semanal no aplica a un resultado final
+    if (closed) return null;
     const difference = entry.rankChange ?? 0;
     if (difference === 0) {
       return <span className={`${size} font-semibold text-white/50`}>— Se mantiene</span>;
@@ -279,6 +282,7 @@ const LeaderboardShowcase: React.FC<LeaderboardShowcaseProps> = ({
             </span>
             <span className="truncate text-sm text-white/55 sm:text-base">
               {activeSeason?.name || 'Líderes de la temporada'}
+              {closed && ' · Finalizada'}
             </span>
           </span>
         </span>
@@ -338,7 +342,7 @@ const LeaderboardShowcase: React.FC<LeaderboardShowcaseProps> = ({
             <span className="font-display text-2xl font-bold leading-none">{leaderboard.length}</span>
             <span className="text-xs text-white/55">participantes</span>
           </span>
-          {countdown.isExpired ? (
+          {closed || countdown.isExpired ? (
             <span className="font-display text-lg font-semibold text-red-300">Finalizada</span>
           ) : (
             <span className="flex items-baseline gap-1 font-display text-lg font-semibold leading-none tabular-nums">
@@ -526,7 +530,13 @@ const LeaderboardShowcase: React.FC<LeaderboardShowcaseProps> = ({
             </span>
           ) : (
             <span className="text-sm text-white/70">
-              Aún no tienes puntos esta temporada. <strong className="text-brand-amber">¡Asiste este sábado y entra al ranking!</strong>
+              {closed ? (
+                'No sumaste puntos en esta temporada.'
+              ) : (
+                <>
+                  Aún no tienes puntos esta temporada. <strong className="text-brand-amber">¡Asiste este sábado y entra al ranking!</strong>
+                </>
+              )}
             </span>
           )}
         </div>

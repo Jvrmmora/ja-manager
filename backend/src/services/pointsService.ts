@@ -13,9 +13,9 @@ import {
 import mongoose from 'mongoose';
 import {
   updateStreakOnAttendance,
-  getSaturdayStart,
   getEventDateKeysBetween,
   computeEffectiveStreak,
+  getStreakReferenceSaturday,
 } from './streakService';
 
 export interface CreatePointsTransactionDTO {
@@ -365,7 +365,7 @@ class PointsService {
 
     let currentWeeks = streakDoc?.currentStreakWeeks || 0;
     if (streakDoc?.lastAttendanceSaturday) {
-      const currentSaturday = getSaturdayStart(new Date());
+      const currentSaturday = await getStreakReferenceSaturday(season);
       const eventKeys = await getEventDateKeysBetween(
         new Date(streakDoc.lastAttendanceSaturday),
         currentSaturday
@@ -503,9 +503,7 @@ class PointsService {
     // Los sábados sin QR (no hubo culto) no cuentan como falta.
     let currentWeeks = streakDoc?.currentStreakWeeks || 0;
     if (streakDoc?.lastAttendanceSaturday) {
-      const currentSaturday = new Date(startOfThisWeek);
-      currentSaturday.setDate(startOfThisWeek.getDate() + 6);
-      currentSaturday.setHours(0, 0, 0, 0);
+      const currentSaturday = await getStreakReferenceSaturday(season);
       const eventKeys = await getEventDateKeysBetween(
         new Date(streakDoc.lastAttendanceSaturday),
         currentSaturday
@@ -724,7 +722,7 @@ class PointsService {
     // asistir, considerar racha 0. Los sábados sin QR (no hubo culto) no
     // cuentan como falta. Se carga una sola vez el set de fechas con QR
     // real para todo el ranking, en vez de consultar por cada joven.
-    const currentSaturday = getSaturdayStart(new Date());
+    const currentSaturday = await getStreakReferenceSaturday(season);
     const eventDateKeys = await getEventDateKeysBetween(
       new Date(season.startDate),
       currentSaturday
@@ -864,7 +862,7 @@ class PointsService {
     const allTotals = await PointsTransaction.aggregate(aggregation);
 
     // Aplicar el mismo ajuste de racha que getLeaderboard (sábados sin QR no cuentan como falta)
-    const currentSaturday = getSaturdayStart(new Date());
+    const currentSaturday = await getStreakReferenceSaturday(season);
     const eventDateKeys = await getEventDateKeysBetween(
       new Date(season.startDate),
       currentSaturday

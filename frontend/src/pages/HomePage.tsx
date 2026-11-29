@@ -1189,8 +1189,6 @@ function HomePage() {
 
         {showLeaderboardSection && (
           <RankingModal
-            leaderboard={leaderboard}
-            seasonName={activeSeason?.name}
             onClose={() => setShowLeaderboardSection(false)}
           />
         )}

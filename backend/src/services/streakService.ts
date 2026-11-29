@@ -1,6 +1,8 @@
 import Streak from '../models/Streak';
 import type { IStreakDocument } from '../models/Streak';
 import QRCode from '../models/QRCode';
+import Season from '../models/Season';
+import type { ISeasonDocument } from '../models/Season';
 import {
     getStartOfWeekColombia,
     isSaturdayColombia,
@@ -16,6 +18,21 @@ export const getSaturdayStart = (date: Date | string): Date => {
     saturday.setDate(weekStart.getDate() + 6);
     saturday.setHours(0, 0, 0, 0);
     return saturday;
+};
+
+/**
+ * Sábado contra el que se evalúa si una racha sigue vigente: el de esta semana
+ * o, si la temporada ya terminó, el de su cierre (así el histórico no cambia).
+ */
+export const getStreakReferenceSaturday = async (
+    season: Pick<ISeasonDocument, '_id' | 'status' | 'endDate' | 'updatedAt'>
+): Promise<Date> => {
+    if (season.status !== 'COMPLETED') return getSaturdayStart(new Date());
+
+    const closed = await Season.findById(season._id).select('+results').lean();
+    return getSaturdayStart(
+        closed?.results?.finalizedAt || season.updatedAt || season.endDate
+    );
 };
 
 /**

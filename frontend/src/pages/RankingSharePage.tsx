@@ -13,6 +13,7 @@ import { pointsService } from '../services/pointsService';
 import { seasonService } from '../services/seasonService';
 import { authService } from '../services/auth';
 import type { ILeaderboardEntry } from '../types';
+import { pickDefaultSeason } from '../utils/seasons';
 import { buildRankingShareUrl, rankingShareMessage } from '../utils/shareUrls';
 import { useSharedViewSession } from '../hooks/useSharedViewSession';
 
@@ -32,24 +33,25 @@ const RankingShareContent: React.FC = () => {
 
   const loadLeaderboard = useCallback(async () => {
     try {
-      const data = await pointsService.getLeaderboard({});
+      // La activa o, entre temporadas, el resultado final de la última
+      const season = pickDefaultSeason(await seasonService.getAll());
+      const data = season
+        ? await pointsService.getLeaderboard({ seasonId: season.id })
+        : [];
+      setActiveSeason(season);
       setLeaderboard(data);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo cargar el ranking');
     }
-  }, []);
+  }, [setActiveSeason]);
 
   useEffect(() => {
     if (!sessionReady) return;
-    seasonService
-      .getActive()
-      .then(season => setActiveSeason(season))
-      .catch(() => setActiveSeason(null));
     loadLeaderboard();
     const interval = setInterval(loadLeaderboard, REFRESH_MS);
     return () => clearInterval(interval);
-  }, [sessionReady, loadLeaderboard, setActiveSeason]);
+  }, [sessionReady, loadLeaderboard]);
 
   const goHome = useCallback(() => navigate(homePath), [navigate, homePath]);
 
@@ -92,7 +94,11 @@ const RankingShareContent: React.FC = () => {
         actions={
           <ShareLinkButton
             url={shareUrl}
-            message={rankingShareMessage(shareUrl, activeSeason?.name)}
+            message={rankingShareMessage(
+              shareUrl,
+              activeSeason?.name,
+              activeSeason?.status === 'COMPLETED'
+            )}
             title="Ranking de la temporada — Jóvenes Modelia"
           />
         }

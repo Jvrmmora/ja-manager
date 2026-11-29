@@ -13,6 +13,12 @@ const SeasonStatsBar: React.FC<SeasonStatsBarProps> = ({
 }) => {
   const { activeSeason, countdown, progressPercent } = useSeason();
 
+  // Una temporada cerrada antes de su fecha de fin no tiene cuenta regresiva
+  const finished =
+    activeSeason?.status === 'COMPLETED' || countdown.isExpired;
+  const participantsLabel =
+    activeSeason?.status === 'COMPLETED' ? 'Participantes' : 'Participantes activos';
+
   const formatTime = (value: number): string => {
     return value.toString().padStart(2, '0');
   };
@@ -23,14 +29,14 @@ const SeasonStatsBar: React.FC<SeasonStatsBarProps> = ({
     return (
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <div className={chip}>
-          <span className="text-sm text-white/60">Participantes activos</span>
+          <span className="text-sm text-white/60">{participantsLabel}</span>
           <span className="ml-auto font-display text-3xl font-bold leading-none text-white">
             {activeParticipants}
           </span>
         </div>
         <div className={`${chip} !items-center`}>
           <span className="text-sm text-white/60">Tiempo restante</span>
-          {countdown.isExpired ? (
+          {finished ? (
             <span className="ml-auto font-display text-2xl font-semibold leading-none text-red-300">
               Finalizada
             </span>
@@ -94,7 +100,7 @@ const SeasonStatsBar: React.FC<SeasonStatsBarProps> = ({
   return (
     <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-3">
       <div className={card}>
-        <p className={`m-0 ${label}`}>Participantes activos</p>
+        <p className={`m-0 ${label}`}>{participantsLabel}</p>
         <p className="m-0 mt-2 font-display text-[44px] font-bold leading-none text-white">
           {activeParticipants}
         </p>
@@ -102,7 +108,7 @@ const SeasonStatsBar: React.FC<SeasonStatsBarProps> = ({
 
       <div className={card}>
         <p className={`m-0 ${label}`}>Tiempo restante</p>
-        {countdown.isExpired ? (
+        {finished ? (
           <p className="m-0 mt-3 font-display text-xl font-semibold text-red-300">
             Temporada finalizada
           </p>
