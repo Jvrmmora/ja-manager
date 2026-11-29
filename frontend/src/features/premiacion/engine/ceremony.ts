@@ -30,6 +30,7 @@ export interface CeremonyAssets {
   winner: string;
   logo: string;
   film: string;
+  openingTitle: string;
   music: string;
 }
 
