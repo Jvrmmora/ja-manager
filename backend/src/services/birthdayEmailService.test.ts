@@ -92,6 +92,19 @@ describe('sendPendingBirthdayCards', () => {
     expect(mockedSeason.findOne).not.toHaveBeenCalled();
   });
 
+  it('no envía la tarjeta a correos de relleno', async () => {
+    mockedYoung.find.mockResolvedValue([
+      makeYoung({ _id: 'y2', email: 'sinmail@mail.com' }),
+      makeYoung({ _id: 'y3', email: 'andrea@sinmail.com' }),
+    ] as any);
+
+    const result = await sendPendingBirthdayCards();
+
+    expect(result).toEqual({ processed: 0, sent: 0, skipped: 0, failed: [] });
+    expect(mockedYoung.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(mockedSend).not.toHaveBeenCalled();
+  });
+
   it('reserva antes de enviar y envía la tarjeta con placa y los puntos reales de la transacción', async () => {
     mockBirthdayTx(150);
     mockedYoung.find.mockResolvedValue([makeYoung()] as any);

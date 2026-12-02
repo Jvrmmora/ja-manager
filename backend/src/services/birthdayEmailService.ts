@@ -5,6 +5,7 @@ import PointsTransaction from '../models/PointsTransaction';
 import { emailService } from './emailService';
 import { getCurrentDateTimeColombia } from '../utils/dateUtils';
 import logger from '../utils/logger';
+import { isDeliverableEmail } from '../utils/emailUtils';
 
 export interface BirthdayCardsResult {
   processed: number;
@@ -21,7 +22,8 @@ export const buildBirthdayCtaUrl = (placa?: string | null): string =>
 
 /**
  * Envía la tarjeta de cumpleaños por correo a los jóvenes de grupo 1 que
- * cumplen años hoy y tienen email. Es independiente de la temporada: aunque
+ * cumplen años hoy y tienen un email real (se omiten los vacíos, inválidos
+ * y de relleno como `sinmail@mail.com`, ver `isDeliverableEmail`). Es independiente de la temporada: aunque
  * no haya una activa, la tarjeta sale igual.
  *
  * La línea de "puntos de regalo" solo se muestra si el joven tiene una
@@ -64,7 +66,9 @@ export const sendPendingBirthdayCards = async (): Promise<BirthdayCardsResult> =
     mergedInto: { $in: [null, undefined] },
   });
 
-  const todaysBirthdays = candidates.filter(young => young.isBirthdayToday());
+  const todaysBirthdays = candidates.filter(
+    young => young.isBirthdayToday() && isDeliverableEmail(young.email)
+  );
   result.processed = todaysBirthdays.length;
 
   for (const young of todaysBirthdays) {
