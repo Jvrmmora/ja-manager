@@ -34,6 +34,7 @@ jobs:
           for tanda in $(seq 1 40); do
             response=$(curl -fsS --max-time 60 --retry 5 --retry-delay 15 \
               -X POST -H "x-cron-secret: $CRON_SECRET" \
+              -H "Content-Type: application/json" \
               "$API_URL/birthday/monthly-digest")
             echo "$response" | jq -c '.data | {month, birthdays, sent, skipped, remaining, failed: (.failed | length)}'
             sent=$(echo "$response" | jq '.data.sent')
