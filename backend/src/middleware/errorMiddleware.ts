@@ -63,6 +63,7 @@ export const contentTypeValidator = (req: Request, res: Response, next: NextFunc
       '/generate-placa', // Endpoint que solo usa parámetros URL
       '/leaderboard/snapshot', // Disparado por cron externo (curl sin body ni Content-Type)
       '/birthday/auto-assign', // Disparado por cron externo (curl sin body ni Content-Type)
+      '/birthday/monthly-digest', // Disparado por cron externo (curl sin body ni Content-Type)
       '/forms/internal/sheets-retry' // Disparado por cron externo (curl sin body ni Content-Type)
     ];
     
