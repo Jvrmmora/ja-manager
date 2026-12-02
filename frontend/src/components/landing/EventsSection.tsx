@@ -5,6 +5,7 @@ import EventDetailModal from './EventDetailModal';
 import Reveal from './ui/Reveal';
 import SectionHeader from './ui/SectionHeader';
 import ShareSectionButton from './ShareSectionButton';
+import { getVideoPoster } from '../../utils/videoPoster';
 
 interface EventMedia {
   _id: string;
@@ -40,6 +41,7 @@ export default function EventsSection({
       return (
         <video
           src={event.mediaUrl}
+          poster={getVideoPoster(event.mediaUrl)}
           muted
           playsInline
           preload="metadata"

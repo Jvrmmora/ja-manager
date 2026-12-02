@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import ImageWithFallback from './ImageWithFallback';
 import SectionHeader from './ui/SectionHeader';
 import ShareSectionButton from './ShareSectionButton';
+import { getVideoPoster } from '../../utils/videoPoster';
 
 interface GalleryMedia {
   _id: string;
@@ -117,6 +118,7 @@ export default function GallerySection({
         <>
           <video
             src={media.mediaUrl}
+            poster={getVideoPoster(media.mediaUrl)}
             className="w-full h-full object-cover"
             muted
             preload="metadata"
@@ -281,6 +283,7 @@ export default function GallerySection({
               ) : selectedMedia.mediaType === 'video' ? (
                 <video
                   src={selectedMedia.mediaUrl}
+                  poster={getVideoPoster(selectedMedia.mediaUrl)}
                   controls
                   autoPlay
                   className="max-h-[78vh] w-full rounded-2xl"

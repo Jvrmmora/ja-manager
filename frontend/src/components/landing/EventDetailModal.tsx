@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { normalizeRichTextHtml } from '../../utils/richText';
+import { getVideoPoster } from '../../utils/videoPoster';
 
 interface EventMedia {
   _id: string;
@@ -43,6 +44,7 @@ export default function EventDetailModal({
     media = (
       <video
         src={event.mediaUrl}
+        poster={getVideoPoster(event.mediaUrl)}
         controls
         className="block max-h-[52dvh] w-full bg-black object-contain sm:max-h-[58dvh]"
       />
