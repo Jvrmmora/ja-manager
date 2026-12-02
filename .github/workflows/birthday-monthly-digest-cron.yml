@@ -36,7 +36,7 @@ jobs:
               -X POST -H "x-cron-secret: $CRON_SECRET" \
               -H "Content-Type: application/json" \
               "$API_URL/birthday/monthly-digest")
-            echo "$response" | jq -c '.data | {month, birthdays, sent, skipped, remaining, failed: (.failed | length)}'
+            echo "$response" | jq -c '.data | {month, birthdays, sent, skipped, excluded, remaining, failed: (.failed | length)}'
             sent=$(echo "$response" | jq '.data.sent')
             remaining=$(echo "$response" | jq '.data.remaining')
             failed=$(echo "$response" | jq '.data.failed | length')

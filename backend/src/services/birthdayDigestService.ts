@@ -6,12 +6,14 @@ import {
   getCurrentDateTimeColombia,
 } from '../utils/dateUtils';
 import logger from '../utils/logger';
+import { isDeliverableEmail } from '../utils/emailUtils';
 
 export interface BirthdayDigestResult {
   month: string; // "YYYY-MM"
   birthdays: number; // cumpleañeros del mes
   sent: number;
   skipped: number;
+  excluded: number; // correos vacíos, inválidos o de relleno: no se les envía
   remaining: number; // destinatarios pendientes: volver a llamar
   failed: Array<{ youngId: string; message: string }>;
 }
@@ -82,8 +84,9 @@ const buildDigestEmail = (
 
 /**
  * Envía el resumen de cumpleaños del mes en curso (hora de Colombia) a los
- * jóvenes de grupo 1 que tienen correo. Si el mes no tiene cumpleaños, no se
- * envía nada.
+ * jóvenes de grupo 1 que tienen un correo real: los vacíos, inválidos o de
+ * relleno (`sinmail@mail.com`…) se omiten y se cuentan en `excluded`. Si el
+ * mes no tiene cumpleaños, no se envía nada.
  *
  * Idempotente: reserva `birthdayDigestSentMonth` de forma atómica antes de
  * enviar y la revierte si el envío falla. Trabaja por tandas: al agotar el
@@ -98,6 +101,7 @@ export const sendMonthlyBirthdayDigest = async (): Promise<BirthdayDigestResult>
     birthdays: 0,
     sent: 0,
     skipped: 0,
+    excluded: 0,
     remaining: 0,
     failed: [],
   };
@@ -114,11 +118,14 @@ export const sendMonthlyBirthdayDigest = async (): Promise<BirthdayDigestResult>
   result.birthdays = birthdays.length;
   if (birthdays.length === 0) return result;
 
-  const recipients = await Young.find({
+  const candidates = await Young.find({
     ...activeGroupOne(),
     email: { $nin: [null, ''] },
     birthdayDigestSentMonth: { $ne: monthKey },
   }).select('fullName email birthdayDigestSentMonth');
+
+  const recipients = candidates.filter(young => isDeliverableEmail(young.email));
+  result.excluded = candidates.length - recipients.length;
 
   const startedAt = Date.now();
 

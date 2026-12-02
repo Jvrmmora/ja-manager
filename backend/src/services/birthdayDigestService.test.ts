@@ -92,6 +92,23 @@ describe('sendMonthlyBirthdayDigest', () => {
     });
   });
 
+  it('omite correos de relleno o solo con espacios y los cuenta en excluded', async () => {
+    mockQueries(december, [
+      recipient('y1'),
+      { ...recipient('y2'), email: 'sinmail@mail.com' },
+      { ...recipient('y3'), email: 'andrea@sinmail.com' },
+      { ...recipient('y4'), email: 'sinespecificar@gmail.com' },
+      { ...recipient('y5'), email: '   ' },
+    ]);
+
+    const result = await sendMonthlyBirthdayDigest();
+
+    expect(result).toMatchObject({ sent: 1, excluded: 4, remaining: 0 });
+    expect(mockedSend).toHaveBeenCalledTimes(1);
+    expect(mockedSend.mock.calls[0][0].toEmail).toBe('y1@example.com');
+    expect(mockedYoung.findOneAndUpdate).toHaveBeenCalledTimes(1);
+  });
+
   it('no envía nada si el mes no tiene cumpleaños', async () => {
     mockQueries([birthday('Luis Gómez', '2000-11-30')], [recipient('y1')]);
     const result = await sendMonthlyBirthdayDigest();
