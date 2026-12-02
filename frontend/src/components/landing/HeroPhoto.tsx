@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { getVideoPoster } from '../../utils/videoPoster';
 
 interface HeroPhotoProps {
   src: string;
@@ -49,6 +50,7 @@ export default function HeroPhoto({ src, alt, isVideo, label }: HeroPhotoProps) 
   const media = isVideo ? (
     <video
       key={src}
+      poster={getVideoPoster(src)}
       className="h-full w-full object-cover"
       autoPlay
       muted

@@ -3,6 +3,7 @@ import { normalizeRichTextHtml } from '../../utils/richText';
 import ImageWithFallback from './ImageWithFallback';
 import Reveal from './ui/Reveal';
 import ShareSectionButton from './ShareSectionButton';
+import { getVideoPoster } from '../../utils/videoPoster';
 
 interface TestimonialMedia {
   _id: string;
@@ -294,7 +295,7 @@ export default function TestimonialsSection({
                             />
                           )
                         ) : (
-                          <video src={item.mediaUrl} controls className="w-full h-full object-cover" />
+                          <video src={item.mediaUrl} poster={getVideoPoster(item.mediaUrl)} controls className="w-full h-full object-cover" />
                         )
                       ) : item.mediaType === 'image' ? (
                         <ImageWithFallback src={item.mediaUrl} alt={item.altText || item.title} fallbackLabel={item.title} className="w-full h-full object-cover" loading="lazy" />

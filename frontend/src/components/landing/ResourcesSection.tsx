@@ -5,6 +5,7 @@ import Dialog from './ui/Dialog';
 import Reveal from './ui/Reveal';
 import SectionHeader from './ui/SectionHeader';
 import ShareSectionButton from './ShareSectionButton';
+import { getVideoPoster } from '../../utils/videoPoster';
 
 interface ResourceMedia {
   _id: string;
@@ -191,6 +192,7 @@ export default function ResourcesSection({
                         ) : (
                           <video
                             src={item.mediaUrl}
+                            poster={getVideoPoster(item.mediaUrl)}
                             className="w-full h-full object-cover"
                             muted
                             preload="metadata"
@@ -333,6 +335,7 @@ export default function ResourcesSection({
               ) : (
                 <video
                   src={selectedResource.mediaUrl}
+                  poster={getVideoPoster(selectedResource.mediaUrl)}
                   controls
                   className="w-full max-h-[70vh] rounded-2xl"
                 />

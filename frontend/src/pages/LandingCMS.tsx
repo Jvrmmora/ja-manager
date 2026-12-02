@@ -8,6 +8,7 @@ import ThemeToggle from '../components/ThemeToggle';
 import BrandModalHeader from '../components/ui/BrandModalHeader';
 import logo from '../assets/logos/logo.png';
 import '../brand-skin.css';
+import { getVideoPoster } from '../utils/videoPoster';
 
 interface LandingContent {
   _id: string;
@@ -2051,6 +2052,7 @@ export default function LandingCMSPage() {
                           ) : (
                             <video
                               src={img.mediaUrl}
+                              poster={getVideoPoster(img.mediaUrl)}
                               className="w-full h-32 object-cover"
                               muted
                               preload="metadata"
